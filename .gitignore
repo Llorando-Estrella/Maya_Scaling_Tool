@@ -1,0 +1,6 @@
+# Autodesk's Maya SDK (autocomplete only) - not ours to share, copy it in locally
+vendor/
+
+# Python cache files
+__pycache__/
+*.pyc

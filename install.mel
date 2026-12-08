@@ -1,0 +1,54 @@
+// Scaling Tool installer
+// Drag and drop this file into the Maya viewport to add the tool to your current shelf.
+
+global proc ScalingToolLocator() {}; // dummy function to help find the path of this installer
+
+global proc ScalingToolAddToShelf(string $srcDir, string $toolsDir, string $iconDir, string $scriptName, string $label)
+{
+    // the python code that runs when the shelf button is clicked
+    string $command = "import sys\n";
+    $command += "if \"" + $srcDir + "\" not in sys.path:\n";
+    $command += "\tsys.path.append(\"" + $srcDir + "\")\n";
+    $command += "exec(open(\"" + $toolsDir + $scriptName + ".py\").read())";
+
+    // use our own icon if there is one, otherwise Maya's built in distance tool icon
+    string $iconPath = "distanceDim.png";
+    string $foundIconPath = $iconDir + $scriptName + ".png";
+    if (`filetest -f $foundIconPath`)
+    {
+        $iconPath = $foundIconPath;
+    }
+
+    // get the shelf that is currently open in maya
+    global string $gShelfTopLevel;
+    string $currentShelf = $gShelfTopLevel + "|" + `tabLayout -q -selectTab $gShelfTopLevel`;
+
+    // remove an older copy of the button so installing twice doesn't make duplicates
+    string $buttons[] = `shelfLayout -q -childArray $currentShelf`;
+    for ($button in $buttons)
+    {
+        string $fullButton = $currentShelf + "|" + $button;
+        if (`shelfButton -exists $fullButton` && `shelfButton -q -label $fullButton` == $label)
+        {
+            deleteUI $fullButton;
+        }
+    }
+
+    setParent $currentShelf;
+    shelfButton -c $command -stp "python" -l $label -iol "Scale" -i $iconPath -ann "Measure the selected mesh and compare it to real world objects";
+
+    // save the shelf so the button is still there next time maya opens
+    saveAllShelves $gShelfTopLevel;
+}
+
+// "Mel procedure found in: <path to install.mel>" -> keep only the path
+string $installFileInfo = `whatIs ScalingToolLocator`;
+string $installerPath = `substring $installFileInfo 25 (size($installFileInfo))`;
+string $pluginDir = `dirname $installerPath`;
+
+string $srcDir = $pluginDir + "/src/";
+string $toolsDir = $srcDir + "ScalingTool/tools/";
+string $iconDir = $pluginDir + "/assets/icons/";
+
+ScalingToolAddToShelf($srcDir, $toolsDir, $iconDir, "scaleObject", "Scale Object");
+print("Scaling Tool installed: look for the \"Scale\" button on your current shelf.\n");
